@@ -1,6 +1,6 @@
 # anki-cards
 
-An agent skill for learning with Anki. The agent teaches a topic in chat, writes the cards, checks them, and adds them to Anki over MCP. You review in Anki, and when a card doesn't make sense you flag it. A watcher then wakes the agent to explain the card and fix it.
+An agent skill for learning with Anki. The agent teaches a topic in chat, writes the cards, checks them against SuperMemo's [Twenty rules of formulating knowledge](https://www.supermemo.com/en/blog/twenty-rules-of-formulating-knowledge) (Wozniak), and adds them to Anki over MCP. You review in Anki, and when a card doesn't make sense you flag it. A watcher then wakes the agent to explain the card and fix it.
 
 ```mermaid
 flowchart LR
@@ -31,11 +31,19 @@ This is the part that makes it feel live. While you review, you can just type "I
 
 Both read the desktop app. They can't see AnkiWeb reviews on your phone, where the synced watcher covers Again instead.
 
+## Why let the agent write the cards
+
+The usual advice is to write your own flashcards. That advice comes from the generation effect: you remember what you produce yourself better than what you only read. This repo bets the other way. The effect is real, but it costs time on every card, and an agent cuts card-writing time so far that the trade no longer pays. You get many more good cards, made the moment you understand something, in time you'd otherwise have spent phrasing them. That gain outweighs whatever you lose by not having written them yourself.
+
+The bet holds only if the cards stay good. A cheap card that breaks SuperMemo's rules turns into a leech and costs review time for years, so quality is what the setup protects. Every batch goes through `lint_cards.py` plus a read-through before it reaches Anki, and a flagged card gets rewritten rather than repeated.
+
+Generation also isn't gone, just moved. You still produce answers: explaining things back during the teaching step, answering fresh variants of a card in chat, and doing mock questions cold. Those are the steps where producing the answer yourself tests understanding instead of only phrasing.
+
 ## What's in here
 
 | Path | What it is | Portable? |
 |---|---|---|
-| `skills/anki-cards/SKILL.md` | The method: the loops, triage, the 20 rules applied, card patterns, the check every batch passes | Yes: [Agent Skills](https://agentskills.io) format, read by Claude Code, Codex and Pi |
+| `skills/anki-cards/SKILL.md` | The method: the loops, triage, SuperMemo's 20 rules applied, card patterns, the check every batch passes | Yes: [Agent Skills](https://agentskills.io) format, read by Claude Code, Codex and Pi |
 | `skills/anki-cards/scripts/lint_cards.py` | Checks an `add_notes` JSON batch before it goes in (one question per card, short answer, has a *why* and a source, no sets, cue doesn't leak the answer) | Yes: plain Python |
 | `skills/anki-cards/scripts/anki_mcp.py` | Calls the Anki MCP server from the command line (`LIST`, or `<tool> '<json>'`) | Yes: plain Python, no MCP client needed |
 | `skills/anki-cards/scripts/watch_reviews.py` | Waits for a red/orange flag in a deck, prints it, exits | macOS (kqueue) |
