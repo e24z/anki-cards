@@ -1,0 +1,61 @@
+# anki-cards
+
+An agent skill for learning with Anki. The agent teaches a topic in chat, writes the cards, checks them, and adds them to Anki over MCP. You review in Anki, and when a card doesn't make sense you flag it. A watcher then wakes the agent to explain the card and fix it.
+
+```mermaid
+flowchart LR
+  T[Teach in chat<br/><i>explainer .md</i>] --> W[Write cards<br/><i>batch as JSON</i>]
+  W --> C{Check batch<br/><i>lint_cards.py + read-through</i>}
+  C -->|fails| W
+  C -->|passes| A[Add to Anki<br/><i>add_notes via MCP</i>]
+  A --> R([You review<br/><i>rate + flag</i>])
+  R -->|red / orange flag, Again| X[Watcher wakes agent<br/><i>flags.ndjson</i>]
+  X --> F[Explain + fix<br/><i>card or missing basics card</i>]
+  F --> W
+  R --> M([Mock / fresh questions<br/><i>answered cold</i>])
+  M -->|misses| F
+  M -->|next week / topic| T
+```
+
+The rating buttons measure **recall** and the flags measure **understanding**:
+
+- red (⌘1): this doesn't make sense to me
+- orange (⌘2): I recalled it but couldn't explain why
+
+## What's in here
+
+| Path | What it is | Portable? |
+|---|---|---|
+| `skills/anki-cards/SKILL.md` | The method: the loops, triage, the 20 rules applied, card patterns, the check every batch passes | Yes: [Agent Skills](https://agentskills.io) format, read by Claude Code, Codex and Pi |
+| `skills/anki-cards/scripts/lint_cards.py` | Checks an `add_notes` JSON batch before it goes in (one question per card, short answer, has a *why* and a source, no sets, cue doesn't leak the answer) | Yes: plain Python |
+| `skills/anki-cards/scripts/anki_mcp.py` | Calls the Anki MCP server from the command line (`LIST`, or `<tool> '<json>'`) | Yes: plain Python, no MCP client needed |
+| `skills/anki-cards/scripts/watch_reviews.py` | Waits for a red/orange flag in a deck, prints it, exits | macOS (kqueue) |
+| `skills/anki-cards/scripts/watch_synced.py` | Same, plus Again answers, plus phone reviews by syncing AnkiWeb every N seconds | macOS (kqueue) |
+| `skills/anki-cards/scripts/review_context.py` | Prompt hook: attaches the card on screen and recent ratings to each message while you're reviewing | Any agent with a prompt-submit hook |
+| `anki-addon/flag_events/` | Anki add-on that logs flag changes, Again answers and review events to `user_files/*.ndjson` | Anki desktop |
+| `.claude-plugin/`, `.mcp.json` | Claude Code plugin wrapper: the skill plus the Anki MCP server | Claude Code only |
+
+The portable core is the skill and the scripts. Only the wrappers are agent-specific.
+
+## Setup
+
+1. **Anki side.** Install the Anki MCP Server add-on (it serves `http://127.0.0.1:3141/` while Anki is open). Then link the flag add-on and restart Anki:
+   ```bash
+   ln -s "$PWD/anki-addon/flag_events" ~/Library/Application\ Support/Anki2/addons21/flag_events
+   ```
+2. **Agent side**, one of:
+   - **Claude Code (plugin):** add this repo as a plugin. It brings the skill and the `anki` MCP server.
+   - **Claude Code (skill only):** `ln -s "$PWD/skills/anki-cards" ~/.claude/skills/anki-cards`, then `claude mcp add --transport http anki http://127.0.0.1:3141/`.
+   - **Codex:** link `skills/anki-cards` into your Codex skills folder and add the `anki` server to Codex's MCP config. Codex has [hooks](https://developers.openai.com/codex/hooks) including `UserPromptSubmit`, so `review_context.py` can be wired up there as well (untested).
+   - **Pi:** link `skills/anki-cards` into `~/.pi/agent/skills/`. Pi has [no built-in MCP](https://pi.dev/), so the skill falls back to `scripts/anki_mcp.py` as a CLI.
+3. **Optional review-context hook** (Claude Code, in a project's `.claude/settings.local.json`):
+   ```json
+   {"hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command",
+     "command": "python3 /path/to/skills/anki-cards/scripts/review_context.py \"<Deck prefix>\" 20"}]}]}}
+   ```
+
+## How the wake-up works, and what doesn't port
+
+The watcher is a script that blocks until Anki writes a flag, then exits. In Claude Code, a background command that exits wakes the agent, so you can review while the agent sits idle. Other agents can run the same script in the foreground: the agent's turn blocks until you flag something, and that works but ties up the chat.
+
+Running the watcher as an MCP tool wouldn't help with that. An MCP call blocks the turn in the same way, and MCP clients don't wake an idle agent when the server sends a notification. The wake-on-exit behaviour is the one Claude Code-specific piece.

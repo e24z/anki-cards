@@ -1,0 +1,5 @@
+{
+  "name": "anki-cards",
+  "version": "0.1.0",
+  "description": "Teach, card, review: SuperMemo-style Anki cards through the Anki MCP server, with a flag watcher that wakes the agent when a card doesn't make sense."
+}

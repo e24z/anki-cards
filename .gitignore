@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.DS_Store
+# the add-on's logs and cursors: personal review history
+anki-addon/flag_events/user_files/
