@@ -1,0 +1,14 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/skills/anki-cards/scripts/review_context.py\" \"\" 20"
+          }
+        ]
+      }
+    ]
+  }
+}

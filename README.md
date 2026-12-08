@@ -22,6 +22,15 @@ The rating buttons measure **recall** and the flags measure **understanding**:
 - red (⌘1): this doesn't make sense to me
 - orange (⌘2): I recalled it but couldn't explain why
 
+### Talking about the card on screen
+
+This is the part that makes it feel live. While you review, you can just type "I don't like this one" or "why is it 3, not 4?" and the agent already knows which card you mean. You never paste or describe it. Two pieces make that work, and both are core features:
+
+- **`review_context.py`, a prompt-submit hook.** If you've reviewed in the last 20 minutes, it attaches the card on screen (with the answer, and which side is showing) and your last few ratings to every message. Otherwise it prints nothing, so it costs nothing outside reviews.
+- **`gui_current_card`, on demand.** This Anki MCP tool reads the card on screen whenever the agent needs a fresh look.
+
+Both read the desktop app. They can't see AnkiWeb reviews on your phone, where the synced watcher covers Again instead.
+
 ## What's in here
 
 | Path | What it is | Portable? |
@@ -48,7 +57,7 @@ The portable core is the skill and the scripts. Only the wrappers are agent-spec
    - **Claude Code (skill only):** `ln -s "$PWD/skills/anki-cards" ~/.claude/skills/anki-cards`, then `claude mcp add --transport http anki http://127.0.0.1:3141/`.
    - **Codex:** link `skills/anki-cards` into your Codex skills folder and add the `anki` server to Codex's MCP config. Codex has [hooks](https://developers.openai.com/codex/hooks) including `UserPromptSubmit`, so `review_context.py` can be wired up there as well (untested).
    - **Pi:** link `skills/anki-cards` into `~/.pi/agent/skills/`. Pi has [no built-in MCP](https://pi.dev/), so the skill falls back to `scripts/anki_mcp.py` as a CLI.
-3. **Optional review-context hook** (Claude Code, in a project's `.claude/settings.local.json`):
+3. **The review-context hook.** The plugin turns it on for every deck (`hooks/hooks.json`). If you install the skill only, or want it limited to one deck prefix in one project, add it to that project's `.claude/settings.local.json`. Don't do both, or every message gets the context twice:
    ```json
    {"hooks": {"UserPromptSubmit": [{"hooks": [{"type": "command",
      "command": "python3 /path/to/skills/anki-cards/scripts/review_context.py \"<Deck prefix>\" 20"}]}]}}
