@@ -10,6 +10,18 @@ Source: SuperMemo, *Twenty rules of formulating knowledge* (Wozniak). Rules are 
 
 ## 0. Setup check
 
+### First-time setup (do it for the user)
+
+Run this when `http://127.0.0.1:3141/` doesn't answer while Anki is open, or when the `flag_events` add-on is missing. Do the steps yourself instead of sending the user to the README. Ask once before step 2, because it installs third-party code into their Anki.
+
+1. **Find Anki.** Check it's installed (`ls /Applications/Anki.app`). If it isn't, stop and tell the user to install it from apps.ankiweb.net. Don't download it yourself. Add-ons live in `~/Library/Application Support/Anki2/addons21/`.
+2. **Install the Anki MCP Server add-on (AnkiWeb code `124672614`).** If `addons21/124672614/` already exists, skip this step. Otherwise use computer use on Anki: Tools → Add-ons → Get Add-ons…, paste `124672614`, then OK. The user approves Anki access the first time. Without computer use, give the user those exact clicks. The default config (port 3141, no API key) is what this skill expects, so leave it alone.
+3. **Install `flag_events`.** It's in `anki-addon/flag_events/`, two levels above this skill's folder. Resolve the folder with `realpath` first, because the skill folder may be a symlink. **Copy** it to `addons21/flag_events` (`cp -R`) rather than linking it, because a plugin's install folder changes when the plugin updates. Re-copy it after a plugin update.
+4. **Restart Anki** so both add-ons load: `osascript -e 'quit app "Anki"'`, wait for the process to exit, then `open -a Anki`.
+5. **Verify.** Run `python3 scripts/anki_mcp.py list_decks '{}'`, which should list decks. Then ask the user to flag any card in the reviewer and check that `addons21/flag_events/user_files/flags.ndjson` appears. Report what worked.
+
+### Every session
+
 - The Anki desktop app must be running (`open -a Anki`); the **Anki MCP Server** add-on then serves MCP at `http://127.0.0.1:3141/`.
 - Register per project if missing: `claude mcp add --transport http --scope local anki http://127.0.0.1:3141/`. Tools only load in a **new** session after adding.
 - If `mcp__anki__*` tools are absent (e.g. the server was added mid-session), call the server directly with `python3 scripts/anki_mcp.py <tool> '<json args>'` (`LIST` prints the tools). No restart needed.

@@ -56,7 +56,20 @@ The portable core is the skill and the scripts. Only the wrappers are agent-spec
 
 ## Setup
 
-1. **Anki side.** Install the Anki MCP Server add-on (it serves `http://127.0.0.1:3141/` while Anki is open). Then link the flag add-on and restart Anki:
+### Quick install (Claude Code, macOS)
+
+With Anki desktop installed, run this in Claude Code:
+
+```
+/plugin marketplace add e24z/anki-cards
+/plugin install anki-cards@e24z
+```
+
+Then start a new session and say **"set up Anki for me"**. The skill's first-time setup installs the Anki MCP Server add-on (AnkiWeb code `124672614`) through computer use, asking you first. It then copies in the `flag_events` add-on, restarts Anki and checks the connection.
+
+### Manual setup
+
+1. **Anki side.** Install the Anki MCP Server add-on (Tools → Add-ons → Get Add-ons…, code `124672614`) (it serves `http://127.0.0.1:3141/` while Anki is open). Then link the flag add-on and restart Anki:
    ```bash
    ln -s "$PWD/anki-addon/flag_events" ~/Library/Application\ Support/Anki2/addons21/flag_events
    ```
