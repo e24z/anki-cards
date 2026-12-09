@@ -19,6 +19,7 @@ Run this when `http://127.0.0.1:3141/` doesn't answer while Anki is open, or whe
 3. **Install `flag_events`.** It's in `anki-addon/flag_events/`, two levels above this skill's folder. Resolve the folder with `realpath` first, because the skill folder may be a symlink. **Copy** it to `addons21/flag_events` (`cp -R`) rather than linking it, because a plugin's install folder changes when the plugin updates. Re-copy it after a plugin update.
 4. **Restart Anki** so both add-ons load: `osascript -e 'quit app "Anki"'`, wait for the process to exit, then `open -a Anki`.
 5. **Verify.** Run `python3 scripts/anki_mcp.py list_decks '{}'`, which should list decks. Then ask the user to flag any card in the reviewer and check that `addons21/flag_events/user_files/flags.ndjson` appears. Report what worked.
+6. **Codex only: add the review-context hook.** Codex plugins can't ship hooks, so add one to `~/.codex/hooks.json`. Merge it into what's there and never overwrite other hooks. Put it under `hooks.UserPromptSubmit` as `{"hooks": [{"type": "command", "command": "python3 <this skill's folder>/scripts/review_context.py \"\" 20", "timeout": 10}]}`, using the real absolute path. Show the user the change first. Claude Code doesn't need this step, because its plugin ships the hook.
 
 ### Every session
 

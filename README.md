@@ -56,16 +56,31 @@ The portable core is the skill and the scripts. Only the wrappers are agent-spec
 
 ## Setup
 
-### Quick install (Claude Code, macOS)
+### Quick install (macOS)
 
-With Anki desktop installed, run this in Claude Code:
+With Anki desktop installed, add the plugin. The same marketplace works for both agents.
 
+**Codex**, in a terminal:
+```bash
+codex plugin marketplace add e24z/anki-cards
+```
+```bash
+codex plugin add anki-cards@e24z
+```
+
+**Claude Code**, in a session:
 ```
 /plugin marketplace add e24z/anki-cards
 /plugin install anki-cards@e24z
 ```
 
-Then start a new session and say **"set up Anki for me"**. The skill's first-time setup installs the Anki MCP Server add-on (AnkiWeb code `124672614`) through computer use, asking you first. It then copies in the `flag_events` add-on, restarts Anki and checks the connection.
+Either way you get the skill and the `anki` MCP server. Then start a new session and say **"set up Anki for me"**. The skill's first-time setup:
+- asks first, then installs the Anki MCP Server add-on (AnkiWeb code `124672614`) through computer use
+- copies in the `flag_events` add-on
+- restarts Anki and checks the connection
+- on Codex, also adds the review-context hook to `~/.codex/hooks.json`, since Codex plugins can't ship hooks
+
+One difference on Codex: a background command that exits doesn't wake the agent, so the flag watcher has to run in the foreground (see below).
 
 ### Manual setup
 
